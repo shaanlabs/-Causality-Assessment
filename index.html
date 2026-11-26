@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>PV Studio — Causality Assessment</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #000;
+  --dark: #1a1a1a;
+  --muted: #656565;
+  --line: #e5e7eb;
+  --paper: #fff;
+  --wash: #f7f7f7;
+  --error: #d92d20;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --pill: 9999px;
+  --space-xs: 4px;
+  --space-sm: 12px;
+  --space-md: 20px;
+  --space-lg: 32px;
+  --space-xl: 64px;
+  font-family: "OnePlus Sans Regular", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.topbar { height: 64px; border-bottom: 1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding: 0 5.2vw; background:#fff; }
+.brand { display:flex; align-items:center; gap:11px; color:var(--ink); font-size:14px; font-weight:700; text-decoration:none; letter-spacing:-.3px; }
+.brand-mark { width:26px; height:26px; display:grid; place-items:center; background:#000; color:#fff; border-radius:50%; font-size:10px; letter-spacing:-.7px; }
+.top-actions { display:flex; align-items:center; gap:10px; }
+.privacy { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; margin-right:12px; }
+.privacy-dot { width:7px; height:7px; border-radius:50%; background:#1a1a1a; }
+.button { height:40px; padding:0 16px; border:0; border-radius:var(--pill); background:var(--ink); color:#fff; font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; transition:opacity .15s ease, transform .15s ease; }
+.button:hover { opacity:.8; }
+.button:active { transform:scale(.98); }
+.button.secondary { background:var(--dark); }
+.button.outline { color:var(--ink); background:#fff; border:1px solid var(--line); }
+.button.link { height:auto; border:0; border-radius:0; background:transparent; color:var(--ink); padding:0; text-decoration:underline; text-underline-offset:3px; }
+.button.small { height:34px; padding:0 13px; }
+.hero { background:#000; color:#fff; min-height:252px; display:flex; align-items:center; justify-content:space-between; gap:40px; padding:48px 9vw; }
+.hero-copy { max-width:650px; }
+.eyebrow { font-size:11px; line-height:16px; font-weight:500; color:#aaa; margin:0 0 12px; }
+h1 { font-size:32px; line-height:38px; letter-spacing:0; margin:0 0 10px; font-weight:700; }
+.hero p { color:#c7c7c7; font-size:14px; line-height:21px; max-width:580px; margin:0; }
+.hero-result { min-width:190px; text-align:center; border:1px solid #3c3c3c; border-radius:8px; padding:20px; }
+.hero-score { font-size:42px; line-height:1; font-weight:700; letter-spacing:-1px; }
+.hero-score small { font-size:15px; color:#aaa; font-weight:400; }
+.hero-caption { margin-top:10px; color:#c7c7c7; font-size:12px; }
+.hero-class { margin-top:8px; font-size:11px; color:#fff; }
+.tabs { display:flex; gap:25px; padding:0 9vw; border-bottom:1px solid var(--line); height:54px; align-items:stretch; }
+.tab { position:relative; border:0; padding:0 2px; background:none; color:var(--muted); font-size:13px; }
+.tab[aria-selected="true"] { color:#000; font-weight:600; }
+.tab[aria-selected="true"]:after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:#000; }
+.wrap { max-width:1320px; margin:0 auto; padding:32px 5.2vw 72px; }
+.view[hidden] { display:none !important; }
+.section-head { margin-bottom:18px; }
+.section-head h2 { font-size:24px; line-height:32px; font-weight:400; margin:0 0 4px; }
+.section-head p { color:var(--muted); margin:0; font-size:13px; }
+.layout { display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(290px, .75fr); gap:24px; align-items:start; }
+.left-col { min-width:0; display:grid; gap:16px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; }
+.card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:17px; }
+.card-head h3 { font-size:18px; line-height:22px; font-weight:400; margin:0 0 4px; }
+.card-head p { margin:0; color:var(--muted); font-size:12px; }
+.step { flex:0 0 27px; width:27px; height:27px; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; font-size:11px; color:#555; }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px 16px; }
+.field { min-width:0; display:flex; flex-direction:column; gap:6px; }
+.field.full { grid-column:1 / -1; }
+.field label, .field-label { color:#252525; font-size:12px; font-weight:500; }
+.field input, .field select, .field textarea, .evidence-input { width:100%; min-height:42px; border:1px solid #d5d5d5; border-radius:8px; padding:10px 12px; color:#000; background:#fff; font-size:13px; outline:none; }
+.field input:focus, .field select:focus, .field textarea:focus, .evidence-input:focus { border-color:#000; box-shadow:0 0 0 2px #00000012; }
+.field textarea { min-height:72px; resize:vertical; }
+.hint { color:var(--muted); font-size:11px; line-height:16px; }
+.scoring-list { display:grid; }
+.score-row { padding:14px 0; display:grid; grid-template-columns:minmax(0,1fr) 235px; align-items:start; gap:16px; border-top:1px solid var(--line); }
+.score-row:first-child { border-top:0; padding-top:0; }
+.q-title { display:flex; align-items:flex-start; gap:9px; }
+.q-num { flex:0 0 23px; height:23px; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; color:#555; font-size:11px; }
+.q-copy { font-size:13px; line-height:19px; }
+.q-score { display:inline-block; margin-left:6px; color:#555; font-size:11px; white-space:nowrap; }
+.evidence-input { min-height:36px; margin:8px 0 0 32px; width:calc(100% - 32px); padding:7px 10px; font-size:11px; }
+.answer-select { min-height:38px; width:100%; border:1px solid #d5d5d5; border-radius:8px; background:#fff; color:#111; padding:8px 10px; font-size:12px; }
+.answer-select:focus { outline:2px solid #000; outline-offset:1px; }
+.answer-score { display:flex; justify-content:flex-end; color:#555; font-size:11px; margin-top:5px; }
+.side-col { position:sticky; top:20px; display:grid; gap:16px; }
+.total-card { background:#000; color:#fff; padding:22px; border-radius:8px; }
+.total-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.total-number { font-size:48px; line-height:1; font-weight:700; letter-spacing:-1px; }
+.total-number span { font-size:15px; font-weight:400; color:#aaa; letter-spacing:0; }
+.classification { margin-top:13px; font-size:18px; }
+.range { color:#bdbdbd; font-size:12px; margin-top:3px; }
+.scale { margin-top:18px; border-top:1px solid #333; padding-top:13px; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+.scale-item { font-size:9px; color:#999; }
+.scale-item b { display:block; font-size:10px; font-weight:500; color:#fff; margin-bottom:2px; }
+.side-card { border:1px solid var(--line); border-radius:8px; padding:18px; background:#fff; }
+.side-card h3 { font-size:16px; line-height:20px; font-weight:400; margin:0 0 12px; }
+.side-card .field + .field { margin-top:13px; }
+.umc-copy { font-size:12px; line-height:18px; color:var(--muted); margin:10px 0 0; }
+.conclusion { background:#f7f7f7; border-radius:4px; padding:12px; margin-top:14px; font-size:12px; line-height:18px; }
+.side-actions { display:grid; gap:8px; }
+.side-actions .button { width:100%; }
+.footnote { color:var(--muted); font-size:11px; line-height:16px; margin:0; }
+.dataset-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:15px; margin-bottom:18px; }
+.dataset-toolbar p { color:var(--muted); font-size:13px; margin:0; }
+.dataset-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.file-input { display:none; }
+.dataset-note { margin:16px 0; padding:13px 15px; border:1px solid var(--line); border-radius:8px; font-size:12px; line-height:18px; color:#444; }
+.dataset-note b { color:#000; }
+.table-wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+.demo-table { width:100%; min-width:820px; border-collapse:collapse; text-align:left; }
+.demo-table th { padding:12px 14px; color:#555; background:#f7f7f7; font-size:11px; font-weight:500; border-bottom:1px solid var(--line); }
+.demo-table td { padding:12px 14px; font-size:12px; border-bottom:1px solid var(--line); }
+.demo-table tr:last-child td { border-bottom:0; }
+.demo-table .case-button { border:0; background:none; color:#000; padding:0; text-decoration:underline; text-underline-offset:3px; font-size:12px; }
+.empty { text-align:center; padding:42px 20px; color:var(--muted); font-size:13px; }
+.toast { position:fixed; z-index:20; bottom:22px; left:50%; transform:translateX(-50%); background:#000; color:#fff; padding:11px 17px; border-radius:999px; font-size:12px; box-shadow:0 2px 10px #0002; }
+.toast[hidden] { display:none; }
+.print-document { display:none; }
+@media (max-width:900px) {
+ .layout { grid-template-columns:minmax(0,1fr); }
+ .side-col { position:static; grid-row:1; grid-template-columns:1fr 1fr; align-items:start; }
+ .total-card { grid-row:span 2; }
+ .hero { padding-left:6vw; padding-right:6vw; }
+ .tabs { padding-left:6vw; }
+}
+@media (max-width:620px) {
+ .topbar { height:58px; padding:0 16px; }
+ .privacy { display:none; }
+ .top-actions { gap:7px; }
+ .top-actions .button { height:36px; padding:0 12px; }
+ .hero { min-height:0; padding:34px 20px; align-items:flex-start; flex-direction:column; gap:22px; }
+ h1 { font-size:28px; line-height:34px; }
+ .hero-result { width:100%; text-align:left; padding:14px 16px; display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:14px; }
+ .hero-score { grid-row:span 2; font-size:34px; }
+ .hero-caption, .hero-class { margin:0; }
+ .tabs { padding:0 20px; gap:20px; }
+ .wrap { padding:25px 16px 55px; }
+ .side-col { grid-template-columns:1fr; }
+ .total-card { grid-row:auto; }
+ .form-grid { grid-template-columns:1fr; }
+ .field.full { grid-column:auto; }
+ .card { padding:16px; }
+ .score-row { grid-template-columns:1fr; gap:8px; }
+ .answer-select { max-width:none; }
+ .evidence-input { margin-left:32px; width:calc(100% - 32px); }
+}
+@media print {
+ @page { size:A4; margin:15mm; }
+ body { background:#fff; }
+ body > *:not(#printDocument) { display:none !important; }
+ #printDocument { display:block !important; color:#000; font-size:10px; line-height:1.45; }
+ #printDocument h1 { font-size:24px; margin:0 0 5px; }
+ #printDocument h2 { font-size:16px; margin:20px 0 8px; padding-bottom:4px; border-bottom:1px solid #ddd; }
+ #printDocument h3 { font-size:12px; margin:14px 0 5px; }
+ #printDocument .print-meta { color:#666; font-size:9px; margin-bottom:16px; }
+ #printDocument .print-banner { border:1px solid #ddd; padding:10px; margin:12px 0; }
+ #printDocument table { border-collapse:collapse; width:100%; }
+ #printDocument th, #printDocument td { text-align:left; vertical-align:top; border:1px solid #ddd; padding:6px; font-size:8px; }
+ #printDocument th { background:#f2f2f2; font-weight:600; }
+ #printDocument .print-total { font-weight:700; margin:10px 0; }
+ #printDocument .page-break { break-before:page; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="PV Studio home">
+    <span class="brand-mark">PV</span><span>PV Studio</span>
+  </a>
+  <div class="top-actions">
+    <span class="privacy"><span class="privacy-dot"></span>Stored in this browser only</span>
+    <button class="button outline small" id="resetButton" type="button">Reset case</button>
+    <button class="button small" id="printButton" type="button">Print report</button>
+  </div>
+</header>
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-copy">
+    <p class="eyebrow">PHARMACOVIGILANCE · CAUSALITY WORKSPACE</p>
+    <h1 id="heroTitle">Make each assessment<br>clear and traceable.</h1>
+    <p>Evaluate a suspected adverse drug reaction with the Naranjo Algorithm and WHO–UMC criteria. Keep evidence, uncertainty, and clinical rationale together.</p>
+  </div>
+  <div class="hero-result" aria-live="polite">
+    <div class="hero-score" id="heroScore">4<small> / 13</small></div>
+    <div><div class="hero-caption">Naranjo score</div><div class="hero-class" id="heroClass">Possible</div></div>
+  </div>
+</section>
+<nav class="tabs" aria-label="Application sections">
+  <button class="tab" id="assessmentTab" type="button" aria-selected="true">Assessment</button>
+  <button class="tab" id="casesTab" type="button" aria-selected="false">Synthetic demo cases</button>
+</nav>
+<main class="wrap">
+  <section class="view" id="assessmentView">
+    <div class="section-head">
+      <h2>Case assessment</h2>
+      <p>Record the case facts, score each criterion, and document your causality rationale.</p>
+    </div>
+    <div class="layout">
+      <div class="left-col">
+        <section class="card">
+          <div class="card-head"><div><h3>Patient and event</h3><p>Enter only information available for this assessment. Unknown details can stay blank.</p></div><span class="step">01</span></div>
+          <div class="form-grid">
+            <div class="field"><label for="patientName">Patient name / identifier</label><input id="patientName" data-field="patientName" autocomplete="off"></div>
+            <div class="field"><label for="age">Age</label><input id="age" data-field="age" type="text" inputmode="numeric"></div>
+            <div class="field"><label for="gender">Gender</label><input id="gender" data-field="gender"></div>
+            <div class="field"><label for="location">Location</label><input id="location" data-field="location"></div>
+            <div class="field full"><label for="history">Relevant medical / allergy history</label><input id="history" data-field="history"></div>
+            <div class="field"><label for="drug">Suspected medicine</label><input id="drug" data-field="drug"></div>
+            <div class="field"><label for="dose">Dose and regimen</label><input id="dose" data-field="dose"></div>
+            <div class="field"><label for="route">Route</label><input id="route" data-field="route"></div>
+            <div class="field"><label for="indication">Indication</label><input id="indication" data-field="indication"></div>
+            <div class="field full"><label for="reaction">Adverse reaction</label><input id="reaction" data-field="reaction"></div>
+            <div class="field"><label for="onset">Onset after starting medicine</label><input id="onset" data-field="onset"></div>
+            <div class="field"><label for="concomitant">Other medicines / exposures</label><input id="concomitant" data-field="concomitant"></div>
+            <div class="field"><label for="dechallenge">After withdrawal (de-challenge)</label><select id="dechallenge" data-field="dechallenge"><option value="unknown">Unknown / not recorded</option><option value="improved">Improved after withdrawal</option><option value="not-improved">Did not improve</option></select></div>
+            <div class="field"><label for="rechallenge">Re-exposure (re-challenge)</label><select id="rechallenge" data-field="rechallenge"><option value="unknown">Not done / unknown</option><option value="reappeared">Reaction reappeared</option><option value="not-reappeared">Reaction did not reappear</option></select></div>
+            <div class="field full"><label for="management">Management and outcome</label><textarea id="management" data-field="management"></textarea></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h3>Naranjo scoring worksheet</h3><p>Choose the evidence-supported answer for each item. “Do not know” scores zero.</p></div><span class="step">02</span></div>
+          <div class="scoring-list" id="scoringList"></div>
+        </section>
+      </div>
+      <aside class="side-col">
+        <section class="total-card" aria-live="polite">
+          <div class="total-top"><div><div class="total-number"><span id="totalScore">4</span><span> / 13</span></div><div class="range" id="scoreRange">Possible range: 1–4</div></div><div class="step" style="border-color:#555;color:#fff">03</div></div>
+          <div class="classification" id="classification">Possible</div>
+          <div class="scale" aria-label="Naranjo classification ranges">
+            <div class="scale-item"><b>Definite</b>≥ 9</div><div class="scale-item"><b>Probable</b>5–8</div><div class="scale-item"><b>Possible</b>1–4</div><div class="scale-item"><b>Doubtful</b>≤ 0</div>
+          </div>
+        </section>
+        <section class="side-card">
+          <h3>WHO–UMC assessment</h3>
+          <div class="field"><label for="umcCategory">Causality category</label>
+            <select id="umcCategory" data-field="umcCategory">
+              <option value="Certain">Certain</option><option value="Probable/Likely">Probable/Likely</option><option value="Possible" selected>Possible</option><option value="Unlikely">Unlikely</option><option value="Conditional/Unclassified">Conditional/Unclassified</option><option value="Unassessable/Unclassifiable">Unassessable/Unclassifiable</option>
+            </select>
+          </div>
+          <p class="umc-copy" id="umcDescription"></p>
+          <div class="field" style="margin-top:13px"><label for="umcRationale">Case-specific rationale</label><textarea id="umcRationale" data-field="umcRationale" rows="4"></textarea></div>
+          <div class="conclusion" id="liveConclusion"></div>
+        </section>
+        <section class="side-actions">
+          <button class="button" id="printButtonSide" type="button">Print / save assessment</button>
+          <p class="footnote">Use the browser print dialog to save a PDF. This educational tool does not diagnose, report, or submit cases.</p>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section class="view" id="casesView" hidden>
+    <div class="section-head">
+      <h2>Synthetic demo cases</h2>
+      <p>Explore fictional training records without treating case frequency as evidence of causation.</p>
+    </div>
+    <div class="dataset-toolbar">
+      <p id="datasetStatus">No dataset loaded yet.</p>
+      <div class="dataset-actions">
+        <label class="button outline small" for="csvFile">Load synthetic CSV</label>
+        <input class="file-input" id="csvFile" type="file" accept=".csv,text/csv">
+        <button class="button link" id="clearDataset" type="button">Clear dataset</button>
+      </div>
+    </div>
+    <div class="dataset-note"><b>Training data only.</b> Every case in the supplied pack is fictional and de-identified. The dataset may contain incomplete or inconsistent fields; keep facts unknown where the source is silent. Do not infer causality from reporting frequency. Import stays in this browser and is not uploaded.</div>
+    <div class="table-wrap">
+      <table class="demo-table">
+        <thead><tr><th>Case ID</th><th>Age / sex</th><th>Suspected product</th><th>Reaction</th><th>Onset</th><th>De-challenge</th><th>Re-challenge</th><th></th></tr></thead>
+        <tbody id="demoRows"><tr><td class="empty" colspan="8">Choose “Load synthetic CSV” and select causality_cases.csv from the training pack.</td></tr></tbody>
+      </table>
+    </div>
+    <p class="footnote" style="margin-top:12px">Loading a demo case copies its supplied fields into the assessment. Naranjo items without supporting evidence remain “Do not know.”</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<section id="printDocument" class="print-document" aria-hidden="true"></section>
+<script>
+(() => {
+  "use strict";
+  const questions = [
+    { text: "Are there previous conclusive reports on this reaction?", scores: { yes: 1, no: 0, unknown: 0 },     evidence: "Published reports describe cutaneous hypersensitivity with amoxicillin-containing products; a source reference is not supplied in this hypothetical record." },
+    { text: "Did the adverse event appear after the suspected drug was administered?", scores: { yes: 2, no: -1, unknown: 0 }, evidence: "The reaction appeared after treatment began." },
+    { text: "Did the reaction improve when the drug was discontinued or a specific antagonist was administered?", scores: { yes: 1, no: 0, unknown: 0 }, evidence: "Symptoms gradually improved after discontinuation and medical treatment." },
+    { text: "Did the reaction reappear when the drug was readministered?", scores: { yes: 2, no: -1, unknown: 0 }, evidence: "The patient was not re-exposed; recurrence is unknown." },
+    { text: "Are there alternative causes (other than the drug) that could on their own have caused the reaction?", scores: { yes: -1, no: 2, unknown: 0 }, evidence: "Alternative causes were not evaluated or reported." },
+    { text: "Did the reaction reappear when a placebo was given?", scores: { yes: -1, no: 1, unknown: 0 }, evidence: "No placebo administration or outcome is reported." },
+    { text: "Was the drug detected in blood or other fluids at concentrations known to be toxic?", scores: { yes: 1, no: 0, unknown: 0 }, evidence: "No drug concentration measurement is provided." },
+    { text: "Was the reaction more severe with dose increase or less severe with dose decrease?", scores: { yes: 1, no: 0, unknown: 0 }, evidence: "No dose-response observation is reported." },
+    { text: "Did the patient have a similar reaction to the same or similar drugs in a previous exposure?", scores: { yes: 1, no: 0, unknown: 0 }, evidence: "No previous similar reaction is documented." },
+    { text: "Was the adverse event confirmed by any objective evidence?", scores: { yes: 1, no: 0, unknown: 0 }, evidence: "No objective confirmation is provided." }
+  ];
+  const umcDescriptions = {
+    "Certain": "Plausible timing; other causes are unlikely; the response to withdrawal is clinically plausible; and re-challenge is satisfactory if needed.",
+    "Probable/Likely": "A reasonable time relationship; other causes are unlikely; and withdrawal response is clinically reasonable. Re-challenge is not required.",
+    "Possible": "A reasonable time relationship, but disease or other medicines could also explain the reaction; withdrawal information may be unclear.",
+    "Unlikely": "The time relationship makes a causal link improbable, and another explanation is more plausible.",
+    "Conditional/Unclassified": "More information is needed for assessment and is being sought.",
+    "Unassessable/Unclassifiable": "Information is insufficient or conflicting and cannot be supplemented or verified."
+  };
+  const baseCase = {
+    patientName: "Rahul Sharma", age: "32", gender: "Male", location: "Bengaluru, Karnataka, India",
+    history: "No known drug-allergy history or major chronic illness",
+    drug: "Amoxicillin–clavulanate", dose: "625 mg (frequency not specified)", route: "Not specified",
+    indication: "Bacterial respiratory tract infection", reaction: "Skin rash, itching, and mild facial swelling",
+    onset: "Approximately 3 days after starting treatment", concomitant: "Not specified",
+    dechallenge: "improved", rechallenge: "unknown",
+    management: "The suspected medicine was discontinued and appropriate medical treatment was given. Symptoms gradually improved. Specific treatment and time to complete resolution were not reported.",
+    umcCategory: "Possible",
+    umcRationale: "The onset approximately 3 days after starting treatment is compatible with a drug-related reaction, and symptoms gradually improved after withdrawal. The infection or other unreported causes have not been excluded, and concurrent treatment makes the de-challenge response less specific. Re-challenge was not performed for safety reasons; recurrence is unknown.",
+    answers: ["yes", "yes", "yes", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown"],
+    evidence: questions.map(q => q.evidence)
+  };
+  const storageKey = "pv-studio-case-v1";
+  let state = loadState();
+  let demoCases = [];
+  let toastTimer;
+  const $ = id => document.getElementById(id);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+  const fieldIds = Object.keys(baseCase).filter(key => !["answers", "evidence"].includes(key));
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (saved && typeof saved === "object") return { ...structuredClone(baseCase), ...saved };
+    } catch (error) {
+      console.warn("Could not read the saved local assessment.", error);
+    }
+    return structuredClone(baseCase);
+  }
+  function saveState() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+    catch (error) { notify("This browser could not save the assessment locally."); console.error(error); }
+  }
+  function classification(score) {
+    if (score >= 9) return "Definite";
+    if (score >= 5) return "Probable";
+    if (score >= 1) return "Possible";
+    return "Doubtful / Unlikely";
+  }
+  function calcScore() {
+    return state.answers.reduce((sum, answer, index) => sum + (questions[index].scores[answer] ?? 0), 0);
+  }
+  function fillFields() {
+    fieldIds.forEach(key => {
+      const input = document.querySelector(`[data-field="${key}"]`);
+      if (input) input.value = state[key] ?? "";
+    });
+  }
+  function buildQuestions() {
+    $("scoringList").innerHTML = questions.map((question, index) => `
+      <div class="score-row">
+        <div>
+          <div class="q-title"><span class="q-num">${index + 1}</span><div class="q-copy">${escapeHtml(question.text)}<span class="q-score">Yes ${question.scores.yes > 0 ? "+" : ""}${question.scores.yes} · No ${question.scores.no > 0 ? "+" : ""}${question.scores.no} · Unknown 0</span></div></div>
+          <input class="evidence-input" type="text" aria-label="Evidence for question ${index + 1}" data-evidence="${index}" value="${escapeHtml(state.evidence[index] || "")}" placeholder="Record case-specific evidence or why unknown">
+        </div>
+        <div><select class="answer-select" aria-label="Answer for question ${index + 1}" data-answer="${index}">
+          <option value="yes" ${state.answers[index] === "yes" ? "selected" : ""}>Yes</option>
+          <option value="no" ${state.answers[index] === "no" ? "selected" : ""}>No</option>
+          <option value="unknown" ${state.answers[index] === "unknown" ? "selected" : ""}>Do not know</option>
+        </select><div class="answer-score" id="itemScore${index}">Item score: ${questions[index].scores[state.answers[index]] ?? 0}</div></div>
+      </div>`).join("");
+    $("scoringList").addEventListener("change", handleAnswer);
+    $("scoringList").addEventListener("input", handleEvidence);
+  }
+  function handleAnswer(event) {
+    const index = Number(event.target.dataset.answer);
+    if (!Number.isInteger(index)) return;
+    state.answers[index] = event.target.value;
+    if (index === 2) state.dechallenge = event.target.value === "yes" ? "improved" : event.target.value === "no" ? "not-improved" : "unknown";
+    if (index === 3) state.rechallenge = event.target.value === "yes" ? "reappeared" : event.target.value === "no" ? "not-reappeared" : "unknown";
+    if (index === 2 || index === 3) fillFields();
+    $("itemScore" + index).textContent = "Item score: " + (questions[index].scores[event.target.value] ?? 0);
+    updateSummary();
+  }
+  function handleEvidence(event) {
+    const index = Number(event.target.dataset.evidence);
+    if (!Number.isInteger(index)) return;
+    state.evidence[index] = event.target.value;
+    saveState();
+  }
+  function updateSummary() {
+    const score = calcScore();
+    const label = classification(score);
+    $("totalScore").textContent = score;
+    $("classification").textContent = label;
+    $("scoreRange").textContent = label === "Definite" ? "Score 9 or above" : label === "Probable" ? "Score 5–8" : label === "Possible" ? "Score 1–4" : "Score 0 or below";
+    $("heroScore").innerHTML = `${score}<small> / 13</small>`;
+    $("heroClass").textContent = label;
+    $("umcDescription").textContent = umcDescriptions[state.umcCategory] || "";
+    const drug = state.drug || "The suspected medicine";
+    const reaction = state.reaction || "the reported reaction";
+    $("liveConclusion").textContent = `${drug} is assessed as ${state.umcCategory} for ${reaction.toLowerCase()}. Naranjo: ${label} (${score}). This is a structured aid, not proof of causation.`;
+    saveState();
+  }
+  function setCase(data, answers, evidence) {
+    state = { ...structuredClone(baseCase), ...data, answers: answers || [...baseCase.answers], evidence: evidence || [...baseCase.evidence] };
+    fillFields();
+    buildQuestions();
+    updateSummary();
+    showView("assessment");
+    notify("Case loaded into assessment.");
+  }
+  function showView(name) {
+    const assessment = name === "assessment";
+    $("assessmentView").hidden = !assessment;
+    $("casesView").hidden = assessment;
+    $("assessmentTab").setAttribute("aria-selected", String(assessment));
+    $("casesTab").setAttribute("aria-selected", String(!assessment));
+  }
+  function notify(message) {
+    $("toast").textContent = message;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2800);
+  }
+  function syncCaseFields(event) {
+    const key = event.target.dataset.field;
+    if (!key) return;
+    state[key] = event.target.value;
+    if (key === "dechallenge") {
+      state.answers[2] = event.target.value === "improved" ? "yes" : event.target.value === "not-improved" ? "no" : "unknown";
+      document.querySelector('[data-answer="2"]').value = state.answers[2];
+      $("itemScore2").textContent = "Item score: " + questions[2].scores[state.answers[2]];
+    }
+    if (key === "rechallenge") {
+      state.answers[3] = event.target.value === "reappeared" ? "yes" : event.target.value === "not-reappeared" ? "no" : "unknown";
+      document.querySelector('[data-answer="3"]').value = state.answers[3];
+      $("itemScore3").textContent = "Item score: " + questions[3].scores[state.answers[3]];
+    }
+    updateSummary();
+  }
+  function csvParse(text) {
+    const rows = [];
+    let row = [], cell = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"' && cell.length === 0) quoted = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); cell = "";
+        if (row.some(value => value.trim() !== "")) rows.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    if (rows.length < 2) throw new Error("The selected CSV has no case rows.");
+    const headers = rows.shift().map(header => header.replace(/^\uFEFF/, "").trim());
+    const required = ["CaseID", "Age", "Sex", "SuspectProduct", "Dose", "Route", "Indication", "Reaction", "OnsetDays", "Dechallenge", "Rechallenge"];
+    const missing = required.filter(header => !headers.includes(header));
+    if (missing.length) throw new Error("This CSV is missing required columns: " + missing.join(", "));
+    return rows.map(values => Object.fromEntries(headers.map((header, i) => [header, values[i] ?? ""]))).filter(item => item.CaseID);
+  }
+  function importDemoFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        demoCases = csvParse(String(reader.result || ""));
+        renderDemoCases();
+        $("datasetStatus").textContent = `${demoCases.length} synthetic cases loaded from ${file.name}.`;
+      } catch (error) {
+        notify(error.message);
+        console.error("Could not load the synthetic CSV.", error);
+      }
+    };
+    reader.onerror = () => notify("Could not read this file. Select a valid CSV and try again.");
+    reader.readAsText(file);
+  }
+  function displayValue(value, fallback = "Unknown") {
+    const clean = String(value || "").trim();
+    return clean && !/^unknown$/i.test(clean) ? clean : fallback;
+  }
+  function renderDemoCases() {
+    if (!demoCases.length) {
+      $("demoRows").innerHTML = '<tr><td class="empty" colspan="8">Choose “Load synthetic CSV” and select causality_cases.csv from the training pack.</td></tr>';
+      $("datasetStatus").textContent = "No dataset loaded yet.";
+      return;
+    }
+    $("demoRows").innerHTML = demoCases.map((item, index) => `
+      <tr>
+        <td>${escapeHtml(item.CaseID)}</td>
+        <td>${escapeHtml(displayValue(item.Age))} / ${escapeHtml(displayValue(item.Sex))}</td>
+        <td>${escapeHtml(displayValue(item.SuspectProduct))}</td>
+        <td>${escapeHtml(displayValue(item.Reaction))}</td>
+        <td>${escapeHtml(displayValue(item.OnsetDays))} day(s)</td>
+        <td>${escapeHtml(displayValue(item.Dechallenge))}</td>
+        <td>${escapeHtml(displayValue(item.Rechallenge))}</td>
+        <td><button class="case-button" type="button" data-load-case="${index}">Assess case</button></td>
+      </tr>`).join("");
+  }
+  function loadDemoCase(index) {
+    const item = demoCases[index];
+    if (!item) return;
+    const answers = Array(10).fill("unknown");
+    const evidence = questions.map(() => "Not documented in the imported case record.");
+    if (String(item.OnsetDays || "").trim() !== "" && Number.isFinite(Number(item.OnsetDays)) && Number(item.OnsetDays) >= 0) {
+      answers[1] = "yes";
+      evidence[1] = `Reaction reported ${item.OnsetDays} day(s) after treatment began, according to the synthetic case record.`;
+    }
+    const dechallenge = String(item.Dechallenge || "").toLowerCase();
+    if (dechallenge === "positive") {
+      answers[2] = "yes";
+      evidence[2] = "Source record reports improvement after withdrawal.";
+    } else if (dechallenge === "negative") {
+      answers[2] = "no";
+      evidence[2] = "Source record reports no improvement after withdrawal.";
+    }
+    const rechallenge = String(item.Rechallenge || "").toLowerCase();
+    if (rechallenge === "positive") {
+      answers[3] = "yes";
+      evidence[3] = "Source record labels re-challenge positive.";
+    } else if (rechallenge === "negative") {
+      answers[3] = "no";
+      evidence[3] = "Source record labels re-challenge negative.";
+    }
+    const data = {
+      patientName: item.CaseID || "",
+      age: displayValue(item.Age, ""),
+      gender: displayValue(item.Sex, ""),
+      location: "Not reported",
+      history: "Not reported in source case",
+      drug: displayValue(item.SuspectProduct, ""),
+      dose: displayValue(item.Dose, ""),
+      route: displayValue(item.Route, ""),
+      indication: displayValue(item.Indication, ""),
+      reaction: displayValue(item.Reaction, ""),
+      onset: item.OnsetDays ? `${item.OnsetDays} day(s) after treatment began` : "Not reported",
+      concomitant: displayValue(item.ConcomitantMedicines, "Not reported"),
+      dechallenge: dechallenge === "positive" ? "improved" : dechallenge === "negative" ? "not-improved" : "unknown",
+      rechallenge: rechallenge === "positive" ? "reappeared" : rechallenge === "negative" ? "not-reappeared" : "unknown",
+      management: displayValue(item.Narrative, "Not reported in source case."),
+      umcCategory: "Possible",
+      umcRationale: "Training dataset fields are incomplete. Review source facts and alternative causes before assigning a causality category; this provisional category is not a validated assessment."
+    };
+    setCase(data, answers, evidence);
+  }
+  function makePrintDocument() {
+    const score = calcScore();
+    const label = classification(score);
+    const rows = questions.map((q, i) => {
+      const answer = state.answers[i];
+      const scoreValue = q.scores[answer] ?? 0;
+      return `<tr><td>${i + 1}</td><td>${escapeHtml(q.text)}</td><td>${escapeHtml(state.evidence[i] || "Not recorded")}</td><td>${answer === "unknown" ? "Do not know" : answer === "yes" ? "Yes" : "No"}</td><td>${scoreValue > 0 ? "+" : ""}${scoreValue}</td></tr>`;
+    }).join("");
+    const facts = [
+      ["Patient / ID", state.patientName], ["Age / gender", [state.age, state.gender].filter(Boolean).join(" / ")],
+      ["Location", state.location], ["Relevant history", state.history], ["Suspected medicine", state.drug],
+      ["Dose / route", [state.dose, state.route].filter(Boolean).join(" / ")], ["Indication", state.indication],
+      ["Reaction", state.reaction], ["Onset", state.onset], ["Other medicines / exposures", state.concomitant],
+      ["Management / outcome", state.management]
+    ].map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value || "Not reported")}</td></tr>`).join("");
+    $("printDocument").innerHTML = `
+      <h1>Causality Assessment Report</h1>
+      <div class="print-meta">Pharmacovigilance · Educational assessment · Generated ${new Date().toLocaleDateString()}</div>
+      <div class="print-banner"><b>Educational case only.</b> This document is not a real patient record, clinical diagnosis, or regulatory submission. Missing details are not inferred.</div>
+      <h2>Patient case summary</h2><table>${facts}</table>
+      <h2>Naranjo scoring worksheet</h2>
+      <p class="print-total">Total score: ${score} · ${escapeHtml(label)}${label === "Possible" ? " (1–4)" : label === "Probable" ? " (5–8)" : label === "Definite" ? " (≥9)" : " (≤0)"}</p>
+      <table><thead><tr><th>No.</th><th>Standard question</th><th>Patient-specific evidence</th><th>Answer</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table>
+      <h2 class="page-break">Causality justification</h2>
+      <h3>De-challenge and re-challenge</h3>
+      <p>De-challenge: ${escapeHtml(state.dechallenge === "improved" ? "Improved after withdrawal." : state.dechallenge === "not-improved" ? "Did not improve after withdrawal." : "Unknown or not recorded.")} ${escapeHtml(state.management || "")}</p>
+      <p>Re-challenge: ${escapeHtml(state.rechallenge === "reappeared" ? "Reaction reappeared on re-exposure." : state.rechallenge === "not-reappeared" ? "Reaction did not reappear on re-exposure." : "Not performed or unknown; deliberate re-challenge is not recommended.")}</p>
+      <h3>WHO–UMC assessment</h3><p><b>${escapeHtml(state.umcCategory)}</b> — ${escapeHtml(umcDescriptions[state.umcCategory] || "")}</p>
+      <p>${escapeHtml(state.umcRationale || "No case-specific rationale recorded.")}</p>
+      <h3>Clinical rationale and limitations</h3>
+      <p>The event was reported ${escapeHtml(state.onset || "at an unknown time")} in relation to ${escapeHtml(state.drug || "the suspected medicine")}. Temporal association alone does not establish causality. Consider biological plausibility, withdrawal response, re-exposure information, and alternative causes. Concurrent or background conditions may confound assessment.</p>
+      <p>Alternative causes, relevant concomitant exposures, objective confirmation, and detailed follow-up may be unavailable. Interpret the score in light of these limitations. The Naranjo algorithm and WHO–UMC category support structured assessment but do not prove causation.</p>
+      <h2>Final conclusion</h2>
+      <p>Naranjo Algorithm: <b>${score} (${escapeHtml(label)})</b>. WHO–UMC: <b>${escapeHtml(state.umcCategory)}</b>. ${escapeHtml(state.drug || "The suspected medicine")} is assessed as ${escapeHtml(state.umcCategory.toLowerCase())} in relation to ${escapeHtml(state.reaction || "the reported reaction")}, based on the recorded information. This is a hypothetical educational assessment, not clinical advice.</p>
+    `;
+  }
+  document.querySelectorAll("[data-field]").forEach(input => {
+    input.addEventListener("input", syncCaseFields);
+    input.addEventListener("change", syncCaseFields);
+  });
+  $("assessmentTab").addEventListener("click", () => showView("assessment"));
+  $("casesTab").addEventListener("click", () => showView("cases"));
+  $("csvFile").addEventListener("change", event => importDemoFile(event.target.files[0]));
+  $("demoRows").addEventListener("click", event => {
+    const button = event.target.closest("[data-load-case]");
+    if (button) loadDemoCase(Number(button.dataset.loadCase));
+  });
+  $("clearDataset").addEventListener("click", () => {
+    demoCases = [];
+    $("csvFile").value = "";
+    renderDemoCases();
+  });
+  const print = () => { makePrintDocument(); window.print(); };
+  $("printButton").addEventListener("click", print);
+  $("printButtonSide").addEventListener("click", print);
+  $("resetButton").addEventListener("click", () => {
+    if (!window.confirm("Reset this assessment to the Rahul Sharma educational example?")) return;
+    setCase(structuredClone(baseCase));
+    notify("Assessment reset to the example case.");
+  });
+  fillFields();
+  buildQuestions();
+  updateSummary();
+  renderDemoCases();
+})();
+</script>
+</body>
+</html>
